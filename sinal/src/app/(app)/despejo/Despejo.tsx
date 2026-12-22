@@ -5,8 +5,9 @@ import { useSearchParams } from "next/navigation";
 import { guardarLocal, sincronizarFila, contarLocal } from "@/lib/offline/fila";
 import { contarPorTriar } from "./acoes";
 import ModoTriagem from "./ModoTriagem";
+import { suportaWhisper, useWhisper } from "@/lib/voz/useWhisper";
 
-type Modo = "parado" | "a_ouvir" | "guardado";
+type Modo = "parado" | "a_ouvir" | "a_transcrever" | "guardado";
 
 export default function Despejo({ contagemInicial }: { contagemInicial: number }) {
   const params = useSearchParams();
@@ -17,6 +18,10 @@ export default function Despejo({ contagemInicial }: { contagemInicial: number }
   const [tecladoAberto, setTecladoAberto] = useState(false);
   const [textoTeclado, setTextoTeclado] = useState("");
   const [suportaVoz, setSuportaVoz] = useState(true);
+  // Whisper local quando o browser deixa; Web Speech como alternativa.
+  const [usaWhisper, setUsaWhisper] = useState(false);
+  const [detetado, setDetetado] = useState(false);
+  const whisper = useWhisper();
 
   const recRef = useRef<SpeechRecognition | null>(null);
   const finalRef = useRef("");
@@ -43,7 +48,11 @@ export default function Despejo({ contagemInicial }: { contagemInicial: number }
   // Suporte a voz e sincronizacao ao abrir e ao voltar a rede.
   useEffect(() => {
     const C = window.SpeechRecognition || window.webkitSpeechRecognition;
-    setSuportaVoz(!!C);
+    const w = suportaWhisper();
+    setUsaWhisper(w);
+    setSuportaVoz(w || !!C);
+    setDetetado(true);
+    if (w) whisper.preparar();
 
     async function refrescarContagem() {
       try {
@@ -60,7 +69,22 @@ export default function Despejo({ contagemInicial }: { contagemInicial: number }
     return () => window.removeEventListener("online", aoVoltarRede);
   }, []);
 
-  const iniciarGravacao = useCallback(() => {
+  const iniciarGravacao = useCallback(async () => {
+    if (usaWhisper) {
+      guardarAoTerminarRef.current = true;
+      setInterim("");
+      const ok = await whisper.iniciar();
+      if (ok && !guardarAoTerminarRef.current) {
+        // largou antes de o microfone abrir: descartar
+        await whisper.parar();
+        setModo("parado");
+      } else if (ok) setModo("a_ouvir");
+      else {
+        guardarAoTerminarRef.current = false;
+        setTecladoAberto(true);
+      }
+      return;
+    }
     const C = window.SpeechRecognition || window.webkitSpeechRecognition;
     if (!C) {
       setTecladoAberto(true);
@@ -103,9 +127,21 @@ export default function Despejo({ contagemInicial }: { contagemInicial: number }
     } catch {
       setModo("parado");
     }
-  }, [guardarCaptura, interim]);
+  }, [guardarCaptura, interim, usaWhisper, whisper]);
 
-  const pararGravacao = useCallback(() => {
+  const pararGravacao = useCallback(async () => {
+    if (usaWhisper) {
+      if (!guardarAoTerminarRef.current) return;
+      guardarAoTerminarRef.current = false;
+      setModo("a_transcrever");
+      const texto = await whisper.parar();
+      if (texto) guardarCaptura(texto, "voz");
+      else {
+        setModo("parado");
+        setTecladoAberto(true);
+      }
+      return;
+    }
     const rec = recRef.current;
     if (rec) {
       try {
@@ -114,17 +150,17 @@ export default function Despejo({ contagemInicial }: { contagemInicial: number }
         // ja parado
       }
     }
-  }, []);
+  }, [usaWhisper, whisper, guardarCaptura]);
 
   // Atalho ?gravar=1: tenta arrancar a gravacao sem toque adicional.
   useEffect(() => {
-    if (params.get("gravar") === "1" && suportaVoz) {
+    if (detetado && params.get("gravar") === "1" && suportaVoz) {
       // Alguns browsers exigem gesto. Se falhar, fica no estado parado.
       iniciarGravacao();
     }
     // so uma vez
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [suportaVoz]);
+  }, [detetado]);
 
   const emGravacao = modo === "a_ouvir";
 
@@ -142,6 +178,7 @@ export default function Despejo({ contagemInicial }: { contagemInicial: number }
         <button
           onPointerDown={(e) => {
             e.preventDefault();
+            if (modo === "a_transcrever") return;
             if (suportaVoz) iniciarGravacao();
             else setTecladoAberto(true);
           }}
@@ -167,12 +204,21 @@ export default function Despejo({ contagemInicial }: { contagemInicial: number }
             className="text-lg"
             style={{ color: emGravacao ? "var(--color-ac-despejo)" : "var(--color-tinta-fraca)" }}
           >
-            {modo === "guardado" ? "Guardado" : emGravacao ? "A ouvir" : "Manter para falar"}
+            {modo === "guardado"
+              ? "Guardado"
+              : modo === "a_transcrever"
+                ? "A transcrever"
+                : emGravacao
+                  ? "A ouvir"
+                  : "Manter para falar"}
           </span>
         </button>
 
         <div className="min-h-8 text-center text-[var(--color-tinta-fraca)] px-6">
-          {interim}
+          {interim ||
+            (whisper.modeloPct !== null && usaWhisper
+              ? `A preparar a voz no teu aparelho (${whisper.modeloPct}%), so da primeira vez.`
+              : whisper.erro)}
         </div>
 
         {/* Botao a serio, nao um link discreto. Escrever nao e a opcao

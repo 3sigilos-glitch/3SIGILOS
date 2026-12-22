@@ -12,6 +12,19 @@ const nextConfig: NextConfig = {
   // Nao anunciar o servidor.
   poweredByHeader: false,
 
+  // transformers.js (Whisper no browser) traz variantes de Node que nao
+  // servem no cliente: ignorar para o bundle nao rebentar.
+  webpack: (config, { isServer }) => {
+    if (!isServer) {
+      config.resolve.alias = {
+        ...config.resolve.alias,
+        "sharp$": false,
+        "onnxruntime-node$": false,
+      };
+    }
+    return config;
+  },
+
   async headers() {
     return [
       {
