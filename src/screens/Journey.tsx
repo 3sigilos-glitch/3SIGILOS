@@ -1,11 +1,15 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { m, useReducedMotion } from "framer-motion";
-import { Pause, Play, SkipBack, SkipForward, Infinity as InfinityIcon } from "lucide-react";
+import { Link } from "react-router-dom";
+import { Footprints, Pause, Play, SkipBack, SkipForward, Infinity as InfinityIcon, Waypoints } from "lucide-react";
 import { CARDS, Card } from "../data";
 import { FOOL_JOURNEY } from "../data/fool-journey";
 import { useSpeech } from "../lib/speech";
 import { haptic } from "../lib/storage";
-import { CardImg } from "../components/CardImg";
+import { loadJourney, saveJourney } from "../lib/journeyProgress";
+import { EightMark, JourneyMap } from "../components/JourneyMap";
+import { JourneySky } from "../components/JourneySky";
+import { TurnCard } from "../components/TurnCard";
 
 const MAJORS: Card[] = CARDS.filter((c) => c.cat === "major");
 const RATES = [0.75, 1, 1.25, 1.5];
@@ -35,6 +39,18 @@ function buildPath(points: Point[]): string {
   return d;
 }
 
+/* Fracção do caminho percorrida em cada nó, para o ouro avançar com o Louco. */
+function pathFractions(points: Point[]): number[] {
+  const el = document.createElementNS("http://www.w3.org/2000/svg", "path");
+  const lengths = points.map((_, i) => {
+    if (i === 0) return 0;
+    el.setAttribute("d", buildPath(points.slice(0, i + 1)));
+    return el.getTotalLength();
+  });
+  const total = lengths[lengths.length - 1] || 1;
+  return lengths.map((l) => l / total);
+}
+
 export function Journey() {
   const reduced = useReducedMotion();
   const containerRef = useRef<HTMLDivElement>(null);
@@ -44,8 +60,32 @@ export function Journey() {
   const [textRects, setTextRects] = useState<Rect[]>([]);
   const [size, setSize] = useState({ w: 0, h: 0 });
   const [active, setActive] = useState(0);
+  const [ended, setEnded] = useState(false);
   const [entered, setEntered] = useState(reduced ?? false);
   const suppressObserver = useRef(false);
+  const releaseTimer = useRef(0);
+
+  // Progresso: as cartas por visitar esperam de face para baixo.
+  const [start] = useState(loadJourney);
+  const [seen, setSeen] = useState(start.seen);
+  const [mapOpen, setMapOpen] = useState(false);
+  const moved = useRef(false);
+
+  useEffect(() => {
+    if (active !== 0) moved.current = true;
+    // Uma pausa curta: quem passa a correr não vira as cartas todas.
+    const t = window.setTimeout(
+      () => setSeen((s) => (s.includes(active) ? s : [...s, active])),
+      moved.current ? 260 : 1100
+    );
+    return () => window.clearTimeout(t);
+  }, [active]);
+
+  useEffect(() => {
+    saveJourney({ seen, last: moved.current ? active : start.last });
+  }, [seen, active, start.last]);
+
+  useEffect(() => () => window.clearTimeout(releaseTimer.current), []);
 
   const speech = useSpeech((index) => {
     goTo(index, false);
@@ -125,7 +165,7 @@ export function Journey() {
       setEntered(true);
       return;
     }
-    const t = window.setTimeout(() => setEntered(true), 3400);
+    const t = window.setTimeout(() => setEntered(true), 900);
     return () => window.clearTimeout(t);
   }, [reduced]);
 
@@ -133,13 +173,27 @@ export function Journey() {
     setActive(index);
     if (fromTap) haptic(8);
     suppressObserver.current = true;
+    // Saltos longos vão directos: rolar 20 capítulos demorava e enjoava.
+    const far = Math.abs(index - active) > 2;
     nodeRefs.current[index]?.scrollIntoView({
-      behavior: reduced ? "auto" : "smooth",
+      behavior: reduced || far ? "auto" : "smooth",
       block: "center",
     });
-    window.setTimeout(() => {
+    window.clearTimeout(releaseTimer.current);
+    releaseTimer.current = window.setTimeout(() => {
       suppressObserver.current = false;
     }, 900);
+  }
+
+  /* Ir para um capítulo por toque: se a voz está a contar, segue para lá. */
+  function jump(index: number) {
+    if (speech.status === "playing") {
+      haptic(8);
+      speech.playTracks(tracks, index);
+      return;
+    }
+    if (speech.status === "paused") speech.stop();
+    goTo(index, true);
   }
 
   function onPlayPause() {
@@ -151,14 +205,13 @@ export function Journey() {
     }
   }
 
-  const pathD = buildPath(points);
+  const pathD = useMemo(() => buildPath(points), [points]);
+  const fractions = useMemo(() => pathFractions(points), [points]);
   const orb = points[active];
 
   return (
     <main className="journey">
-      <div className="stars stars-far" aria-hidden="true" />
-      <div className="stars stars-near" aria-hidden="true" />
-      <div className="candle-glow" aria-hidden="true" />
+      <JourneySky chapter={active} />
 
       <header className="journey-head">
         <h1>A Jornada do Louco</h1>
@@ -166,6 +219,12 @@ export function Journey() {
           Os 22 Arcanos Maiores contam uma única viagem: a do Louco, do salto inicial à dança
           final do Mundo. Percorre o caminho, ou deixa que a voz o conte.
         </p>
+        <Link to="/jornada/travessia" className="gold-btn">
+          <Footprints size={18} />
+          {start.last > 0 && start.last < 21
+            ? "Continuar a travessia em " + FOOL_JOURNEY[start.last].roman
+            : "Caminhar com o Louco"}
+        </Link>
       </header>
 
       <div className="trail" ref={containerRef}>
@@ -191,17 +250,17 @@ export function Journey() {
                 ))}
               </mask>
             </defs>
+            <path d={pathD} className="trail-ahead" mask="url(#trailMask)" />
             <m.path
               d={pathD}
               fill="none"
               stroke="url(#trailGold)"
-              strokeWidth="1.4"
+              strokeWidth="2"
               strokeLinecap="round"
-              opacity="0.75"
               mask="url(#trailMask)"
-              initial={reduced ? { pathLength: 1 } : { pathLength: 0 }}
-              animate={{ pathLength: 1 }}
-              transition={{ duration: reduced ? 0 : 2.6, delay: reduced ? 0 : 0.7, ease: "easeInOut" }}
+              initial={false}
+              animate={{ pathLength: fractions[active] ?? 0 }}
+              transition={reduced ? { duration: 0 } : { type: "spring", stiffness: 42, damping: 15 }}
             />
           </svg>
         )}
@@ -225,7 +284,7 @@ export function Journey() {
               className={"chapter" + (isActive ? " active" : "") + (i % 2 ? " right" : " left")}
               initial={reduced ? false : { opacity: 0, y: 26 }}
               animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.55, delay: reduced ? 0 : 0.55 + i * 0.09, ease: "easeOut" }}
+              transition={{ duration: 0.55, delay: reduced ? 0 : 0.3 + Math.min(i, 3) * 0.12, ease: "easeOut" }}
             >
               <div
                 className="chapter-node"
@@ -237,10 +296,10 @@ export function Journey() {
                 <button
                   type="button"
                   className="chapter-card"
-                  onClick={() => goTo(i, true)}
+                  onClick={() => jump(i)}
                   aria-label={"Ir para o capítulo " + ch.title}
                 >
-                  <CardImg card={card} width={240} />
+                  <TurnCard card={card} width={240} turned={seen.includes(i)} animate={!start.seen.includes(i)} />
                 </button>
               </div>
               <div
@@ -278,6 +337,24 @@ export function Journey() {
         })}
       </div>
 
+      <m.section
+        className="journey-end"
+        initial={reduced ? false : "hidden"}
+        whileInView="shown"
+        viewport={{ once: true, amount: 0.6 }}
+        variants={{ hidden: { opacity: 0 }, shown: { opacity: 1 } }}
+        onViewportEnter={() => setEnded(true)}
+      >
+        <div className={"end-figure" + (ended ? " drawn" : "")}>
+          <EightMark />
+        </div>
+        <h2>E o Louco parte outra vez</h2>
+        <p>O fim desta viagem toca no seu começo, como o sinal do infinito sobre o Mago e a Força.</p>
+        <button type="button" className="gold-btn" onClick={() => jump(0)}>
+          Voltar ao primeiro passo
+        </button>
+      </m.section>
+
       <div className="audio-bar" role="group" aria-label="Áudio da jornada">
         <button
           type="button"
@@ -304,9 +381,10 @@ export function Journey() {
         >
           <SkipForward size={19} />
         </button>
-        <span className="audio-pos">
-          {FOOL_JOURNEY[speech.status === "idle" ? active : speech.trackIndex]?.roman ?? "0"} de XXII
-        </span>
+        <button type="button" className="audio-pos" aria-label="Abrir o mapa da jornada" onClick={() => setMapOpen(true)}>
+          <Waypoints size={16} />
+          {FOOL_JOURNEY[speech.status === "idle" ? active : speech.trackIndex]?.roman ?? "0"} de XXI
+        </button>
         <button
           type="button"
           className="rate-btn"
@@ -326,6 +404,19 @@ export function Journey() {
           <InfinityIcon size={19} />
         </button>
       </div>
+
+      {mapOpen && (
+        <JourneyMap
+          seen={seen}
+          active={active}
+          onClose={() => setMapOpen(false)}
+          onPick={(i) => {
+            setMapOpen(false);
+            // Depois de a folha fechar e devolver o foco.
+            window.setTimeout(() => jump(i), 0);
+          }}
+        />
+      )}
 
       {!speech.hasPtVoice && speech.supported && (
         <p className="voice-note">

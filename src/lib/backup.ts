@@ -10,6 +10,7 @@ const KEYS: Record<string, (v: unknown) => boolean> = {
   "ts-readings": isList,
   "ts-admin-history": isList,
   "ts-daily-history": isList,
+  "ts-journey": isRecord,
   "ts-reversed-v2": (v) => typeof v === "boolean",
 };
 

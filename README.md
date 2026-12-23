@@ -19,9 +19,11 @@ carregadas do Wikimedia Commons.
 - **Detalhe**: Direito, Invertido (escondível), Na imagem, Para reflectir,
   botão de ouvir em voz alta, favorito e diário pessoal local. Deslizar
   para os lados muda de carta dentro do filtro activo.
-- **Jornada do Louco**: os 22 Arcanos Maiores num trilho vertical com
-  caminho dourado, orbe luminoso que acompanha o capítulo, entrada
-  cinemática e painel de áudio (capítulos, velocidade, auto-avanço).
+- **Jornada do Louco**: os 22 Arcanos Maiores num trilho vertical. O céu
+  muda com os capítulos (`JourneySky.tsx`), as cartas viram-se à chegada,
+  o mapa em forma de infinito salta para qualquer arcano, e a app lembra
+  onde ficaste (`ts-journey`). A Travessia (`/jornada/travessia`) põe o
+  Louco a caminhar por 22 cenários em SVG (`JourneyWorld.tsx`). Painel de áudio com velocidade e auto-avanço.
 - **Guia**: naipes e números em acordeões.
 - **Leituras**: a mesa mostra cada tiragem na disposição real (a Cruz
   Celta em cruz e coluna). As posições vivem em `layoutFor`, em

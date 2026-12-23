@@ -1,7 +1,7 @@
 {
   "name": "tarot-by-3sigilos",
   "private": true,
-  "version": "1.1.0",
+  "version": "1.2.0",
   "description": "Tarot by 3SIGILOS: consulta das 78 cartas do Rider-Waite em portugues europeu",
   "type": "module",
   "scripts": {

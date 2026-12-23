@@ -15,8 +15,8 @@ import {
 } from "../lib/dailyCard";
 import { shareDailyImage } from "../lib/shareCard";
 import { haptic, load, save } from "../lib/storage";
-import { CardBack } from "../components/CardBack";
 import { CardImg } from "../components/CardImg";
+import { TurnCard } from "../components/TurnCard";
 
 const TIP_KEY = "ts-tip-inicio-v1";
 
@@ -112,16 +112,14 @@ export function Home() {
           onClick={onCard}
           aria-label={turned ? "Abrir a ficha de " + daily.card.pt : "Virar a carta do dia"}
         >
-          <span className={"turn-card" + (turned ? " turned" : "") + (justTurned ? " just" : "")}>
-            <span className="turn-face turn-back">
-              <CardBack />
-            </span>
-            <span className="turn-face turn-front" aria-hidden={!turned}>
-              <span className={daily.reversed ? "flip-rev" : undefined}>
-                <CardImg key={daily.card.slug} card={daily.card} width={640} eager />
-              </span>
-            </span>
-          </span>
+          <TurnCard
+            card={daily.card}
+            width={640}
+            turned={turned}
+            animate={justTurned}
+            reversed={daily.reversed}
+            eager
+          />
         </button>
         {!turned ? (
           <p className="daily-invite">Toca na carta para a virar</p>

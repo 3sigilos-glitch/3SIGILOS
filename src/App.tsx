@@ -11,6 +11,7 @@ import { Cards } from "./screens/Cards";
 import { CardDetail } from "./screens/CardDetail";
 
 const Journey = lazy(() => import("./screens/Journey").then((mod) => ({ default: mod.Journey })));
+const Crossing = lazy(() => import("./screens/Crossing").then((mod) => ({ default: mod.Crossing })));
 const Guide = lazy(() => import("./screens/Guide").then((mod) => ({ default: mod.Guide })));
 const Study = lazy(() => import("./screens/Study").then((mod) => ({ default: mod.Study })));
 const Guess = lazy(() => import("./screens/Guess").then((mod) => ({ default: mod.Guess })));
@@ -43,7 +44,7 @@ function LegacyHashRedirect() {
 /* Ecrãs com barra própria (voltar, acções): o cabeçalho da app ficava por
    cima dela ao rolar, por isso aqui dá-lhe o lugar. */
 function hasOwnBar(path: string): boolean {
-  return /^\/(carta\/|estudo|adivinha|admin|leituras\/)/.test(path);
+  return /^\/(carta\/|estudo|adivinha|admin|jornada\/|leituras\/)/.test(path);
 }
 
 /* Avisa quando o ecrã novo entra mesmo, já depois de o anterior sair. */
@@ -86,6 +87,7 @@ function Screens({ onShown }: { onShown: (path: string) => void }) {
             <Route path="/cartas" element={<Cards />} />
             <Route path="/carta/:slug" element={<CardDetail />} />
             <Route path="/jornada" element={<Journey />} />
+            <Route path="/jornada/travessia" element={<Crossing />} />
             <Route path="/guia" element={<Guide />} />
             <Route path="/estudo" element={<Study />} />
             <Route path="/adivinha" element={<Guess />} />
