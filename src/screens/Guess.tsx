@@ -28,7 +28,7 @@ function esc(s: string): string {
   return s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 }
 
-function redact(card: Card, text: string): string {
+export function redact(card: Card, text: string): string {
   const core = card.pt.replace(/^(O|A|Os|As)\s+/i, "");
   const alts = [
     esc(card.pt),
@@ -37,9 +37,12 @@ function redact(card: Card, text: string): string {
     "(?:" + NUM_WORDS.join("|") + ")\\s+(?:" + SUIT_WORDS.join("|") + ")",
     ...SUIT_WORDS.map(esc),
     ...COURT_WORDS.map(esc),
+    // Nos Maiores, cada palavra do nome também denuncia a carta.
+    ...(card.cat === "major" ? core.split(" ").filter((w) => w.length > 3).map(esc) : []),
   ];
-  const re = new RegExp("\\b(?:" + alts.join("|") + ")\\b", "gi");
-  return text.replace(re, "…");
+  // Fronteiras com \p{L}: o \b do JavaScript não reconhece letras acentuadas.
+  const re = new RegExp("(^|[^\\p{L}])(?:" + alts.join("|") + ")(?!\\p{L})", "giu");
+  return text.replace(re, "$1…");
 }
 
 /* Sorteia a carta alvo, evitando repetir a anterior. */
@@ -164,6 +167,7 @@ export function Guess() {
         <CardPicker
           title="Qual é a carta?"
           usedSlugs={[]}
+          namesOnly
           onPick={choose}
           onClose={() => setPickerOpen(false)}
         />

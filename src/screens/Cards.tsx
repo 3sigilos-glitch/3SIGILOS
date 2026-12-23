@@ -23,9 +23,10 @@ export function Cards() {
   useEffect(() => {
     const y = Number(sessionStorage.getItem("cards-scroll") ?? 0);
     if (y) window.scrollTo(0, y);
-    return () => {
-      sessionStorage.setItem("cards-scroll", String(window.scrollY));
-    };
+    // Guarda enquanto se rola: ao desmontar, a página nova já alterou a posição.
+    const onScroll = () => sessionStorage.setItem("cards-scroll", String(window.scrollY));
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => window.removeEventListener("scroll", onScroll);
   }, []);
 
   const cards = useMemo(() => {

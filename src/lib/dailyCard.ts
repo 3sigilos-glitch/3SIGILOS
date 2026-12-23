@@ -16,6 +16,11 @@ function mix(seed: number): number {
   return (h ^= h >>> 16) >>> 0;
 }
 
+export function localDateKey(d = new Date()): string {
+  const p = (n: number) => String(n).padStart(2, "0");
+  return d.getFullYear() + "-" + p(d.getMonth() + 1) + "-" + p(d.getDate());
+}
+
 export interface DailyCard {
   card: Card;
   reversed: boolean;
@@ -27,7 +32,9 @@ export function dailyCard(reversedEnabled: boolean, d = new Date()): DailyCard {
   const card = CARDS[mix(seed) % CARDS.length];
   // Hipótese determinística de cerca de 30 por cento de sair invertida.
   const reversed = reversedEnabled && mix(seed * 31 + 7) % 100 < 30;
-  const dateKey = d.toISOString().slice(0, 10);
+  // Data local, tal como a semente: em UTC, no verão, a carta da primeira
+  // hora do dia ficava registada na véspera.
+  const dateKey = localDateKey(d);
   return { card, reversed, dateKey };
 }
 
@@ -45,6 +52,16 @@ export interface HistoryEntry {
   dateKey: string;
   slug: string;
   reversed: boolean;
+}
+
+const TURNED_KEY = "ts-daily-turned";
+
+export function wasTurned(dateKey: string): boolean {
+  return load(TURNED_KEY, "") === dateKey;
+}
+
+export function markTurned(dateKey: string) {
+  save(TURNED_KEY, dateKey);
 }
 
 const HISTORY_KEY = "ts-daily-history";

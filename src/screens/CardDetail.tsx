@@ -14,18 +14,19 @@ const SWIPE_MIN = 56;
 export function CardDetail() {
   const { slug = "" } = useParams();
   const navigate = useNavigate();
-  const { reversed, cat, rank, query, isFavorite, toggleFavorite, getNote, setNote } = usePrefs();
+  const { reversed, cat, rank, query, favOnly, favorites, isFavorite, toggleFavorite, getNote, setNote } = usePrefs();
   const card = cardBySlug(slug);
   const reduced = useReducedMotion();
 
   // O deslizar percorre a lista do filtro activo; num link directo
   // fora do filtro, percorre as 78.
   const list = useMemo(() => {
-    const filtered = filterCards(cat, rank, query);
+    const base = filterCards(cat, rank, query);
+    const filtered = favOnly ? base.filter((c) => favorites.includes(c.slug)) : base;
     return card && filtered.some((c) => c.slug === card.slug)
       ? filtered
       : filterCards("all", "all", "");
-  }, [cat, rank, query, card]);
+  }, [cat, rank, query, favOnly, favorites, card]);
 
   const [dir, setDir] = useState<1 | -1 | 0>(0);
   const [revealed, setRevealed] = useState(false);
@@ -47,19 +48,18 @@ export function CardDetail() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [slug]);
 
-  // Guarda o diário com atraso curto depois de parar de escrever.
-  useEffect(() => {
-    if (!card) return;
-    const t = window.setTimeout(() => {
-      if (noteDraft !== getNote(card.slug)) {
-        setNote(card.slug, noteDraft);
-        setNoteSaved(true);
-        window.setTimeout(() => setNoteSaved(false), 1600);
-      }
-    }, 700);
-    return () => window.clearTimeout(t);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [noteDraft, card?.slug]);
+  // Grava a cada tecla, para nada se perder ao sair ou mudar de carta logo
+  // a seguir; só o aviso "guardado" espera pela pausa.
+  const savedTimers = useRef<number[]>([]);
+  function changeNote(text: string) {
+    setNoteDraft(text);
+    setNote(slug, text);
+    savedTimers.current.forEach(window.clearTimeout);
+    savedTimers.current = [
+      window.setTimeout(() => setNoteSaved(true), 700),
+      window.setTimeout(() => setNoteSaved(false), 2300),
+    ];
+  }
 
   if (!card) {
     return (
@@ -164,7 +164,7 @@ export function CardDetail() {
         animate={{ opacity: 1, x: 0 }}
         transition={{ duration: 0.26, ease: "easeOut" }}
       >
-        <div className="detail-figure">
+        <div className="detail-figure" style={{ "--halo": suitHex(card.cat) } as React.CSSProperties}>
           <CardImg card={card} width={640} eager />
         </div>
 
@@ -221,7 +221,7 @@ export function CardDetail() {
           <textarea
             className="diary"
             value={noteDraft}
-            onChange={(e) => setNoteDraft(e.target.value)}
+            onChange={(e) => changeNote(e.target.value)}
             placeholder="As tuas notas sobre esta carta ficam guardadas só neste dispositivo."
             rows={4}
             aria-label="Notas pessoais sobre esta carta"

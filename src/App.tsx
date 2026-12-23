@@ -1,4 +1,4 @@
-import { Suspense, lazy, useEffect } from "react";
+import { Suspense, lazy, useEffect, useLayoutEffect, useState } from "react";
 import { Navigate, Route, Routes, useLocation, useNavigate } from "react-router-dom";
 import { AnimatePresence, LazyMotion, domAnimation, m, useReducedMotion } from "framer-motion";
 import { Analytics } from "@vercel/analytics/react";
@@ -40,7 +40,29 @@ function LegacyHashRedirect() {
   return null;
 }
 
-function Screens() {
+/* Ecrãs com barra própria (voltar, acções): o cabeçalho da app ficava por
+   cima dela ao rolar, por isso aqui dá-lhe o lugar. */
+function hasOwnBar(path: string): boolean {
+  return /^\/(carta\/|estudo|adivinha|admin|leituras\/)/.test(path);
+}
+
+/* Avisa quando o ecrã novo entra mesmo, já depois de o anterior sair. */
+function Shown({ path, onShown }: { path: string; onShown: (path: string) => void }) {
+  const [mine] = useState(path);
+  useLayoutEffect(() => onShown(mine), [mine, onShown]);
+  return null;
+}
+
+/* Cada ecrã abre no topo. A lista de cartas repõe a sua própria posição. */
+function StartAtTop({ path }: { path: string }) {
+  useLayoutEffect(() => {
+    if (path !== "/cartas") window.scrollTo(0, 0);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+  return null;
+}
+
+function Screens({ onShown }: { onShown: (path: string) => void }) {
   const location = useLocation();
   const reduced = useReducedMotion();
   const isDetail = location.pathname.startsWith("/carta/");
@@ -56,6 +78,8 @@ function Screens() {
         exit={reduced ? undefined : { opacity: 0 }}
         transition={{ duration: 0.18, ease: "easeInOut" }}
       >
+        <StartAtTop path={location.pathname} />
+        <Shown path={location.pathname} onShown={onShown} />
         <Suspense fallback={null}>
           <Routes location={location}>
             <Route path="/" element={<Home />} />
@@ -78,14 +102,15 @@ function Screens() {
 }
 
 export default function App() {
+  const [shown, setShown] = useState(() => window.location.pathname);
   return (
     <LazyMotion features={domAnimation} strict>
       <PrefsProvider>
         <div className="app">
           <Splash />
           <LegacyHashRedirect />
-          <Header />
-          <Screens />
+          {!hasOwnBar(shown) && <Header />}
+          <Screens onShown={setShown} />
           <BottomNav />
         </div>
         {/* Web Analytics do Vercel: anónimo, sem cookies nem dados pessoais. */}

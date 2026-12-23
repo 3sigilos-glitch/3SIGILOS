@@ -45,6 +45,8 @@ export function Admin() {
   const [draft, setDraft] = useState("");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
+  const currentRef = useRef(currentId);
+  currentRef.current = currentId;
   const threadRef = useRef<HTMLDivElement>(null);
 
   // Histórico
@@ -108,12 +110,19 @@ export function Admin() {
     setLoading(true);
     const res = await requestAnalise(next);
     setLoading(false);
+    // Se entretanto abriste outra análise, a resposta guarda-se na dela.
+    const stillHere = currentRef.current === currentId;
     if (res.ok) {
       const done = [...next, { role: "model" as const, text: res.text }];
-      setMessages(done);
+      if (stillHere) setMessages(done);
       persist(done);
     } else {
-      setError(res.detail);
+      // O texto volta à caixa, para tentares de novo sem reescrever.
+      if (stillHere) {
+        setError(res.detail);
+        setMessages(messages);
+        setDraft((d) => d || text);
+      }
       if (res.unauthorized) {
         clearAdmin();
         setUnlocked(false);
@@ -142,6 +151,7 @@ export function Admin() {
 
   function removeReading(id: string, e: React.MouseEvent) {
     e.stopPropagation();
+    if (!window.confirm("Apagar esta análise do histórico?")) return;
     haptic(12);
     deleteReading(id);
     setHistory(loadHistory());
@@ -263,7 +273,7 @@ export function Admin() {
             {loading && (
               <div className="chat-msg model loading">
                 <Loader2 size={18} className="spin" />
-                <span>A interpretar a leitura...</span>
+                <span>A interpretar a leitura…</span>
               </div>
             )}
             {error && <p className="admin-error">{error}</p>}
@@ -288,9 +298,9 @@ export function Admin() {
                 placeholder={
                   messages.length === 0
                     ? "Ex.: Perguntei sobre o trabalho. Saiu o Dez de Espadas invertido no passado, a Torre no presente e o Sol no futuro."
-                    : "Escreve a tua resposta ou pergunta de seguimento..."
+                    : "Escreve a tua resposta ou pergunta de seguimento…"
                 }
-                rows={messages.length === 0 ? 5 : 3}
+                rows={messages.length === 0 ? 5 : 2}
                 aria-label="Descrição da tiragem"
               />
               <button

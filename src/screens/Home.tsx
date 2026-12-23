@@ -1,22 +1,34 @@
-import { useMemo, useState } from "react";
+import { useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { m, useReducedMotion } from "framer-motion";
-import { GraduationCap, HelpCircle, History, ImageDown, Loader2, Sparkles, X } from "lucide-react";
+import { GraduationCap, HelpCircle, ImageDown, Loader2, Sparkles, X } from "lucide-react";
 import { cardBySlug, metaEyebrow, suitHex } from "../data";
 import { usePrefs } from "../lib/prefs";
-import { dailyCard, dayMessage, dailyHistory, recordDaily } from "../lib/dailyCard";
+import {
+  dailyCard,
+  dailyHistory,
+  dayMessage,
+  localDateKey,
+  markTurned,
+  recordDaily,
+  wasTurned,
+} from "../lib/dailyCard";
 import { shareDailyImage } from "../lib/shareCard";
 import { haptic, load, save } from "../lib/storage";
+import { CardBack } from "../components/CardBack";
 import { CardImg } from "../components/CardImg";
 
 const TIP_KEY = "ts-tip-inicio-v1";
+
+function dayLabel(dateKey: string): string {
+  return new Date(dateKey + "T12:00:00").toLocaleDateString("pt-PT", { day: "numeric", month: "short" });
+}
 
 export function Home() {
   const { reversed } = usePrefs();
   const navigate = useNavigate();
   const reduced = useReducedMotion();
   const [sharing, setSharing] = useState(false);
-  const [showHistory, setShowHistory] = useState(false);
   const [showTip, setShowTip] = useState(() => !load(TIP_KEY, false));
 
   function dismissTip() {
@@ -25,14 +37,34 @@ export function Home() {
     save(TIP_KEY, true);
   }
 
-  const daily = useMemo(() => {
-    const d = dailyCard(reversed);
-    recordDaily(d);
-    return d;
-  }, [reversed]);
+  // Se a app ficar aberta de um dia para o outro, a carta muda ao voltar.
+  const [today, setToday] = useState(() => localDateKey());
+  useEffect(() => {
+    const refresh = () => {
+      if (document.visibilityState === "visible") setToday(localDateKey());
+    };
+    document.addEventListener("visibilitychange", refresh);
+    return () => document.removeEventListener("visibilitychange", refresh);
+  }, []);
 
-  const message = useMemo(() => dayMessage(daily.card), [daily.card]);
-  const history = useMemo(() => dailyHistory(), []);
+  const daily = dailyCard(reversed, new Date(today + "T12:00:00"));
+  const message = dayMessage(daily.card);
+  const [turnedDay, setTurnedDay] = useState(() => (wasTurned(today) ? today : ""));
+  const turned = turnedDay === today;
+  const [justTurned, setJustTurned] = useState(false);
+  const past = dailyHistory().filter((h) => h.dateKey !== today).slice(0, 14);
+
+  function onCard() {
+    if (turned) {
+      navigate("/carta/" + daily.card.slug);
+      return;
+    }
+    haptic(18);
+    markTurned(today);
+    recordDaily(daily);
+    setJustTurned(true);
+    setTurnedDay(today);
+  }
 
   async function onShareImage() {
     haptic(10);
@@ -44,7 +76,7 @@ export function Home() {
     }
   }
 
-  const today = new Date().toLocaleDateString("pt-PT", {
+  const dateLabel = new Date(today + "T12:00:00").toLocaleDateString("pt-PT", {
     weekday: "long",
     day: "numeric",
     month: "long",
@@ -70,25 +102,31 @@ export function Home() {
           </button>
         </m.aside>
       )}
-      <p className="home-date">{today}</p>
+      <p className="home-date">{dateLabel}</p>
       <h1 className="home-heading">Carta do dia</h1>
 
-      <m.section
-        className="daily"
-        initial={reduced ? false : { opacity: 0, y: 14 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 0.45, ease: "easeOut" }}
-      >
+      <section className="daily">
         <button
           type="button"
           className="daily-figure"
-          onClick={() => navigate("/carta/" + daily.card.slug)}
-          aria-label={"Abrir a ficha de " + daily.card.pt}
+          onClick={onCard}
+          aria-label={turned ? "Abrir a ficha de " + daily.card.pt : "Virar a carta do dia"}
         >
-          <div className={daily.reversed ? "flip-rev" : undefined}>
-            <CardImg card={daily.card} width={640} eager />
-          </div>
+          <span className={"turn-card" + (turned ? " turned" : "") + (justTurned ? " just" : "")}>
+            <span className="turn-face turn-back">
+              <CardBack />
+            </span>
+            <span className="turn-face turn-front" aria-hidden={!turned}>
+              <span className={daily.reversed ? "flip-rev" : undefined}>
+                <CardImg key={daily.card.slug} card={daily.card} width={640} eager />
+              </span>
+            </span>
+          </span>
         </button>
+        {!turned ? (
+          <p className="daily-invite">Toca na carta para a virar</p>
+        ) : (
+        <div className={"daily-reveal" + (justTurned ? " just" : "")}>
         <p className="eyebrow" style={{ color: suitHex(daily.card.cat) }}>
           {metaEyebrow(daily.card)}
           {daily.reversed ? " · invertida" : ""}
@@ -112,7 +150,34 @@ export function Home() {
             Partilhar imagem
           </button>
         </div>
-      </m.section>
+        </div>
+        )}
+      </section>
+
+      {past.length > 0 && (
+        <section className="past-days">
+          <h2>Dias anteriores</h2>
+          <ul>
+            {past.map((h) => {
+              const c = cardBySlug(h.slug);
+              if (!c) return null;
+              return (
+                <li key={h.dateKey}>
+                  <Link
+                    to={"/carta/" + c.slug}
+                    aria-label={c.pt + (h.reversed ? ", invertida" : "") + ", " + dayLabel(h.dateKey)}
+                  >
+                    <span className={h.reversed ? "flip-rev" : undefined}>
+                      <CardImg card={c} width={240} />
+                    </span>
+                    <small>{dayLabel(h.dateKey)}</small>
+                  </Link>
+                </li>
+              );
+            })}
+          </ul>
+        </section>
+      )}
 
       <nav className="home-shortcuts" aria-label="Atalhos">
         <Link to="/estudo" className="shortcut">
@@ -129,39 +194,7 @@ export function Home() {
             <small>Lê o significado e descobre que carta é</small>
           </span>
         </Link>
-        <button type="button" className="shortcut" onClick={() => setShowHistory((v) => !v)}>
-          <History size={20} />
-          <span>
-            <strong>Cartas dos últimos dias</strong>
-            <small>{history.length === 0 ? "Ainda sem histórico" : history.length + " registos"}</small>
-          </span>
-        </button>
       </nav>
-
-      {showHistory && history.length > 0 && (
-        <ul className="history-list">
-          {history.slice(0, 14).map((h) => {
-            const c = cardBySlug(h.slug);
-            if (!c) return null;
-            return (
-              <li key={h.dateKey}>
-                <Link to={"/carta/" + c.slug} className="history-row">
-                  <span className="history-date">
-                    {new Date(h.dateKey + "T12:00:00").toLocaleDateString("pt-PT", {
-                      day: "2-digit",
-                      month: "short",
-                    })}
-                  </span>
-                  <span className="history-name">
-                    {c.pt}
-                    {h.reversed ? " (invertida)" : ""}
-                  </span>
-                </Link>
-              </li>
-            );
-          })}
-        </ul>
-      )}
     </main>
   );
 }

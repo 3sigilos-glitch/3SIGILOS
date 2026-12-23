@@ -114,26 +114,26 @@ export type AnaliseResult =
 
 function diagnose(status: number, error?: string, googleMessage?: string): string {
   if (googleMessage) return "Google " + status + ": " + googleMessage;
-  if (status === 404) return "o proxy /api/analise nao foi encontrado (funcao nao publicada)";
-  if (error === "por-configurar" || status === 503) return "falta ADMIN_TOKEN ou GEMINI_API_KEY no Vercel";
-  if (error === "gemini") return "a Google recusou o pedido (chave invalida ou facturacao por activar)";
-  if (error === "limite") return "atingido o tecto diario de seguranca da analise";
-  if (error === "rede") return "o proxy nao conseguiu falar com a Google";
-  if (error === "vazio") return "a Google respondeu vazio";
-  return "erro " + status + (error ? " (" + error + ")" : "");
+  if (status === 404) return "O proxy /api/analise não foi encontrado (função não publicada)";
+  if (error === "por-configurar" || status === 503) return "Falta ADMIN_TOKEN ou GEMINI_API_KEY no Vercel";
+  if (error === "gemini") return "A Google recusou o pedido (chave inválida ou facturação por activar)";
+  if (error === "limite") return "Atingido o tecto diário de segurança da análise";
+  if (error === "rede") return "O servidor não conseguiu falar com a Google";
+  if (error === "vazio") return "A Google respondeu vazio";
+  return "Erro " + status + (error ? " (" + error + ")" : "");
 }
 
 const STALE =
-  "a app parece estar numa versao antiga guardada. Fecha-a por completo e reabre (ou recarrega a pagina) e tenta outra vez.";
+  "A app parece estar numa versão antiga guardada. Fecha-a por completo e reabre (ou recarrega a página) e tenta outra vez.";
 
 /* Envia toda a conversa e devolve a resposta seguinte da app. */
 export async function requestAnalise(messages: Msg[]): Promise<AnaliseResult> {
   const token = adminToken();
-  if (!token) return { ok: false, detail: "sessao de administrador terminada", unauthorized: true };
+  if (!token) return { ok: false, detail: "Sessão de administrador terminada", unauthorized: true };
   try {
     const res = await postAnalise({ token, messages }, 45000);
     if (res.status === 401) {
-      return { ok: false, detail: "token de administrador invalido", unauthorized: true };
+      return { ok: false, detail: "Token de administrador inválido", unauthorized: true };
     }
     if (!isJson(res)) {
       return { ok: false, detail: STALE };
@@ -147,15 +147,15 @@ export async function requestAnalise(messages: Msg[]): Promise<AnaliseResult> {
       return { ok: false, detail: diagnose(res.status, body.error, body.googleMessage) };
     }
     const body = (await res.json().catch(() => ({}))) as { text?: string };
-    if (!body.text) return { ok: false, detail: "resposta sem texto" };
+    if (!body.text) return { ok: false, detail: "Resposta sem texto" };
     return { ok: true, text: body.text };
   } catch (e) {
     if (e instanceof DOMException && e.name === "AbortError") {
-      return { ok: false, detail: "a resposta demorou demasiado. Tenta outra vez." };
+      return { ok: false, detail: "A resposta demorou demasiado. Tenta outra vez." };
     }
     if (typeof navigator !== "undefined" && navigator.onLine === false) {
-      return { ok: false, detail: "estas sem ligacao a internet." };
+      return { ok: false, detail: "Estás sem ligação à internet." };
     }
-    return { ok: false, detail: "nao foi possivel falar com o servidor. Tenta outra vez daqui a pouco." };
+    return { ok: false, detail: "Não foi possível falar com o servidor. Tenta outra vez daqui a pouco." };
   }
 }

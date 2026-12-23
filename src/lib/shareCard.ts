@@ -53,7 +53,7 @@ export async function loadEngraving(card: Card): Promise<HTMLImageElement | null
   return null;
 }
 
-function wrapText(ctx: CanvasRenderingContext2D, text: string, maxWidth: number): string[] {
+export function wrapText(ctx: CanvasRenderingContext2D, text: string, maxWidth: number): string[] {
   const words = text.split(" ");
   const lines: string[] = [];
   let line = "";

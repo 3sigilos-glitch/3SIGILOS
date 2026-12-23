@@ -1,14 +1,21 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
-import { m, useReducedMotion } from "framer-motion";
-import { ChevronLeft, RotateCcw, X } from "lucide-react";
+import { ChevronLeft, ChevronRight, RotateCcw, X } from "lucide-react";
 import { Card, cardBySlug } from "../data";
 import { positionsFor, spreadById } from "../data/spreads";
 import { readPatterns, yesNoFor } from "../lib/patterns";
 import { Reading, newReadingId, saveReading } from "../lib/readings";
-import { haptic } from "../lib/storage";
-import { CardImg } from "../components/CardImg";
+import { haptic, load, save } from "../lib/storage";
 import { CardPicker } from "../components/CardPicker";
+import { SpreadTable } from "../components/SpreadTable";
+
+interface Draft {
+  framingId?: string;
+  question: string;
+  slots: (Slot | null)[];
+}
+
+const draftKey = (spreadId: string) => "ts-draft-" + spreadId;
 
 interface Slot {
   slug: string;
@@ -18,15 +25,27 @@ interface Slot {
 export function NewReading() {
   const { spreadId = "" } = useParams();
   const navigate = useNavigate();
-  const reduced = useReducedMotion();
   const spread = spreadById(spreadId);
 
-  const [framingId, setFramingId] = useState(spread?.framings?.[0]?.id);
-  const [question, setQuestion] = useState("");
-  const [slots, setSlots] = useState<(Slot | null)[]>(() =>
-    spread ? new Array(positionsFor(spread, framingId).length).fill(null) : []
+  // O rascunho sobrevive a sair do ecrã a meio da tiragem.
+  const [draft] = useState<Draft | null>(() => {
+    const d = load<Draft | null>(draftKey(spreadId), null);
+    const n = spread ? positionsFor(spread, d?.framingId).length : 0;
+    return d && Array.isArray(d.slots) && d.slots.length === n ? d : null;
+  });
+  const [framingId, setFramingId] = useState(draft?.framingId ?? spread?.framings?.[0]?.id);
+  const [question, setQuestion] = useState(draft?.question ?? "");
+  const [slots, setSlots] = useState<(Slot | null)[]>(
+    () => draft?.slots ?? (spread ? new Array(positionsFor(spread, framingId).length).fill(null) : [])
   );
-  const [picking, setPicking] = useState<number | null>(null);
+  const [active, setActive] = useState(() => Math.max(0, slots.findIndex((s) => !s)));
+  const [picking, setPicking] = useState(false);
+
+  useEffect(() => {
+    if (!spread) return;
+    if (question || slots.some(Boolean)) save(draftKey(spreadId), { framingId, question, slots });
+    else localStorage.removeItem(draftKey(spreadId));
+  }, [spread, spreadId, framingId, question, slots]);
 
   const positions = useMemo(
     () => (spread ? positionsFor(spread, framingId) : []),
@@ -44,36 +63,28 @@ export function NewReading() {
   const usedSlugs = slots.filter(Boolean).map((s) => s!.slug);
   const complete = slots.length === positions.length && slots.every(Boolean);
 
-  function chooseFraming(id: string) {
-    setFramingId(id);
-    setSlots(new Array(positionsFor(spread!, id).length).fill(null));
+  const missing = slots.filter((x) => !x).length;
+
+  function update(index: number, value: Slot | null) {
+    setSlots((s) => s.map((x, i) => (i === index ? value : x)));
   }
 
-  function assign(index: number, card: Card) {
+  function assign(card: Card, reversed: boolean) {
     haptic(10);
-    setSlots((s) => {
-      const next = [...s];
-      next[index] = { slug: card.slug, reversed: false };
-      return next;
-    });
-    setPicking(null);
+    const next = slots.map((x, i) => (i === active ? { slug: card.slug, reversed } : x));
+    setSlots(next);
+    setPicking(false);
+    // Segue para a próxima posição vazia, a contar da actual.
+    const order = next.map((_, k) => (active + 1 + k) % next.length);
+    const empty = order.find((i) => !next[i]);
+    if (empty !== undefined) setActive(empty);
   }
 
-  function flip(index: number) {
+  function select(index: number) {
     haptic(8);
-    setSlots((s) => {
-      const next = [...s];
-      if (next[index]) next[index] = { ...next[index]!, reversed: !next[index]!.reversed };
-      return next;
-    });
-  }
-
-  function clear(index: number) {
-    setSlots((s) => {
-      const next = [...s];
-      next[index] = null;
-      return next;
-    });
+    // Tocar numa posição vazia já escolhida abre logo o baralho.
+    if (index === active && !slots[index]) setPicking(true);
+    else setActive(index);
   }
 
   function finish() {
@@ -90,9 +101,14 @@ export function NewReading() {
       notes: "",
     };
     saveReading(reading);
+    localStorage.removeItem(draftKey(spreadId));
     haptic(16);
     navigate("/leituras/" + reading.id, { replace: true });
   }
+
+  const pos = positions[active];
+  const slot = slots[active];
+  const card = slot ? cardBySlug(slot.slug) : undefined;
 
   return (
     <main className="readings new-reading">
@@ -114,7 +130,7 @@ export function NewReading() {
                 role="tab"
                 aria-selected={framingId === f.id}
                 className={"guide-tab" + (framingId === f.id ? " active" : "")}
-                onClick={() => chooseFraming(f.id)}
+                onClick={() => setFramingId(f.id)}
               >
                 {f.name}
               </button>
@@ -135,85 +151,76 @@ export function NewReading() {
           aria-label="Pergunta ou intenção"
         />
 
-        <p className="insert-hint">
-          Tira as cartas no baralho e insere-as aqui, pela ordem das posições. Marca as que
-          saíram invertidas.
-        </p>
+        <SpreadTable cards={slots} positions={positions} active={active} onSelect={select} />
 
-        <ul className="pos-list">
-          {positions.map((pos, i) => {
-            const slot = slots[i];
-            const card = slot ? cardBySlug(slot.slug) : null;
-            return (
-              <li key={pos.name + i} className="pos-row">
-                <div className="pos-info">
-                  <span className="pos-num">{i + 1}</span>
-                  <span>
-                    <strong>{pos.name}</strong>
-                    <small>{pos.about}</small>
-                  </span>
-                </div>
-                {card ? (
-                  <m.div
-                    className="pos-card"
-                    initial={reduced ? false : { opacity: 0, scale: 0.94 }}
-                    animate={{ opacity: 1, scale: 1 }}
-                    transition={{ duration: 0.3, ease: "easeOut" }}
+        <section className="table-panel" aria-live="polite">
+          <button
+            type="button"
+            className="icon-btn"
+            aria-label="Posição anterior"
+            disabled={active === 0}
+            onClick={() => setActive(active - 1)}
+          >
+            <ChevronLeft size={20} />
+          </button>
+          <div className="table-panel-main">
+            <h2>
+              {positions.length > 1 && active + 1 + ". "}
+              {pos.name}
+            </h2>
+            <p>{pos.about}</p>
+            {card ? (
+              <>
+                <p className="table-panel-card">
+                  {card.pt}
+                  {slot!.reversed ? ", invertida" : ""}
+                </p>
+                <div className="table-panel-actions">
+                  <button
+                    type="button"
+                    className={"chip" + (slot!.reversed ? " active" : "")}
+                    aria-pressed={slot!.reversed}
+                    onClick={() => {
+                      haptic(8);
+                      update(active, { ...slot!, reversed: !slot!.reversed });
+                    }}
                   >
-                    <span className={"pos-thumb" + (slot!.reversed ? " flip-rev" : "")}>
-                      <CardImg card={card} width={96} />
-                    </span>
-                    <span className="pos-names">
-                      <strong>{card.pt}</strong>
-                      <small>{slot!.reversed ? "Invertida" : "Direita"}</small>
-                    </span>
-                    <span className="pos-actions">
-                      <button
-                        type="button"
-                        className={"icon-btn" + (slot!.reversed ? " on" : "")}
-                        aria-pressed={slot!.reversed}
-                        aria-label="Marcar como invertida"
-                        title="Invertida"
-                        onClick={() => flip(i)}
-                      >
-                        <RotateCcw size={18} />
-                      </button>
-                      <button
-                        type="button"
-                        className="icon-btn"
-                        aria-label="Tirar esta carta"
-                        onClick={() => clear(i)}
-                      >
-                        <X size={18} />
-                      </button>
-                    </span>
-                  </m.div>
-                ) : (
-                  <button type="button" className="ghost-btn pos-add" onClick={() => setPicking(i)}>
-                    Escolher carta
+                    <RotateCcw size={14} /> Invertida
                   </button>
-                )}
-              </li>
-            );
-          })}
-        </ul>
+                  <button type="button" className="chip" onClick={() => update(active, null)}>
+                    <X size={14} /> Tirar
+                  </button>
+                </div>
+              </>
+            ) : (
+              <button type="button" className="ghost-btn" onClick={() => setPicking(true)}>
+                Escolher a carta que saiu
+              </button>
+            )}
+          </div>
+          <button
+            type="button"
+            className="icon-btn"
+            aria-label="Posição seguinte"
+            disabled={active === positions.length - 1}
+            onClick={() => setActive(active + 1)}
+          >
+            <ChevronRight size={20} />
+          </button>
+        </section>
 
-        <button
-          type="button"
-          className="gold-btn finish-btn"
-          disabled={!complete}
-          onClick={finish}
-        >
-          Concluir leitura
+        <button type="button" className="gold-btn finish-btn" disabled={!complete} onClick={finish}>
+          {complete ? "Concluir leitura" : missing === 1 ? "Falta 1 carta" : `Faltam ${missing} cartas`}
         </button>
       </div>
 
-      {picking !== null && (
+      {picking && (
         <CardPicker
-          title={positions[picking].name}
+          title={pos.name}
           usedSlugs={usedSlugs}
-          onPick={(c) => assign(picking, c)}
-          onClose={() => setPicking(null)}
+          askReversed
+          onPick={assign}
+          onClose={() => setPicking(false)}
         />
       )}
     </main>

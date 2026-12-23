@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
-import { m, useReducedMotion } from "framer-motion";
+import { useReducedMotion } from "framer-motion";
 import { ChevronLeft, ImageDown, Loader2, Sparkles, Trash2 } from "lucide-react";
 import { cardBySlug, suitHex } from "../data";
 import { positionsFor, spreadById } from "../data/spreads";
@@ -9,6 +9,7 @@ import { Reading, deleteReading, getReading, updateReading } from "../lib/readin
 import { shareReadingImage } from "../lib/shareReading";
 import { haptic } from "../lib/storage";
 import { CardImg } from "../components/CardImg";
+import { SpreadTable } from "../components/SpreadTable";
 
 export function ReadingView() {
   const { id = "" } = useParams();
@@ -27,18 +28,20 @@ export function ReadingView() {
     [spread, reading?.framingId]
   );
 
-  // Guarda as notas com atraso curto.
+  // Grava a cada tecla, para nada se perder ao sair logo a seguir;
+  // só o aviso "guardado" espera pela pausa.
+  function changeNotes(text: string) {
+    setNotes(text);
+    updateReading(id, { notes: text });
+  }
   useEffect(() => {
-    if (!reading) return;
-    const t = window.setTimeout(() => {
-      if (notes !== reading.notes) {
-        updateReading(reading.id, { notes });
-        setReading({ ...reading, notes });
-        setNotesSaved(true);
-        window.setTimeout(() => setNotesSaved(false), 1600);
-      }
-    }, 700);
-    return () => window.clearTimeout(t);
+    if (notes === (reading?.notes ?? "")) return;
+    const on = window.setTimeout(() => setNotesSaved(true), 700);
+    const off = window.setTimeout(() => setNotesSaved(false), 2300);
+    return () => {
+      window.clearTimeout(on);
+      window.clearTimeout(off);
+    };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [notes]);
 
@@ -52,7 +55,7 @@ export function ReadingView() {
 
   const date = new Date(reading.createdAt).toLocaleDateString("pt-PT", {
     day: "numeric",
-    month: "long",
+    month: "short",
     year: "numeric",
   });
 
@@ -138,26 +141,34 @@ export function ReadingView() {
           </div>
         )}
 
+        {reading.cards.length > 1 && (
+          <SpreadTable
+            cards={reading.cards}
+            positions={positions}
+            deal
+            onSelect={(i) => {
+              haptic(8);
+              document
+                .getElementById("posicao-" + i)
+                ?.scrollIntoView({ behavior: reduced ? "auto" : "smooth", block: "start" });
+            }}
+          />
+        )}
+
         <ul className="pos-list result-list">
           {reading.cards.map((entry, i) => {
             const card = cardBySlug(entry.slug);
             if (!card) return null;
             const pos = positions[i];
             return (
-              <m.li
-                key={i}
-                className="result-row"
-                initial={reduced ? false : { opacity: 0, y: 12 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ duration: 0.35, delay: reduced ? 0 : i * 0.06, ease: "easeOut" }}
-              >
+              <li key={i} id={"posicao-" + i} className="result-row">
                 <div className="result-head">
                   <Link to={"/carta/" + card.slug} className={"pos-thumb" + (entry.reversed ? " flip-rev" : "")}>
                     <CardImg card={card} width={128} />
                   </Link>
                   <div>
                     <p className="eyebrow" style={{ color: suitHex(card.cat), textAlign: "left" }}>
-                      {i + 1} · {pos?.name}
+                      {i + 1}. {pos?.name}
                     </p>
                     <h2 className="result-name">{card.pt}</h2>
                     <p className="result-en">
@@ -167,7 +178,7 @@ export function ReadingView() {
                   </div>
                 </div>
                 <p className="result-meaning">{entry.reversed ? card.rev : card.up}</p>
-              </m.li>
+              </li>
             );
           })}
         </ul>
@@ -220,7 +231,7 @@ export function ReadingView() {
           <textarea
             className="diary"
             value={notes}
-            onChange={(e) => setNotes(e.target.value)}
+            onChange={(e) => changeNotes(e.target.value)}
             placeholder="As tuas notas sobre esta leitura ficam guardadas só neste dispositivo."
             rows={4}
             aria-label="Notas sobre esta leitura"

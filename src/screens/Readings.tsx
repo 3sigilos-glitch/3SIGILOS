@@ -1,6 +1,6 @@
 import { Link } from "react-router-dom";
-import { Layers, ScrollText } from "lucide-react";
-import { SPREADS, spreadById, positionsFor } from "../data/spreads";
+import { SpreadGlyph } from "../components/SpreadTable";
+import { SPREADS, spreadById } from "../data/spreads";
 import { listReadings } from "../lib/readings";
 
 export function Readings() {
@@ -16,15 +16,13 @@ export function Readings() {
         </p>
       </header>
 
-      <h2 className="readings-heading">
-        <Layers size={16} /> Nova leitura
-      </h2>
+      <h2 className="readings-heading">Nova leitura</h2>
       <div className="home-shortcuts">
         {SPREADS.map((s) => {
           const nPos = s.framings ? s.framings[0].positions.length : s.positions!.length;
           return (
             <Link key={s.id} to={"/leituras/nova/" + s.id} className="shortcut">
-              <span className="spread-count">{nPos}</span>
+              <SpreadGlyph count={nPos} />
               <span>
                 <strong>{s.name}</strong>
                 <small>{s.about}</small>
@@ -34,9 +32,7 @@ export function Readings() {
         })}
       </div>
 
-      <h2 className="readings-heading">
-        <ScrollText size={16} /> Registo
-      </h2>
+      <h2 className="readings-heading">Registo</h2>
       {readings.length === 0 ? (
         <p className="readings-empty">
           As tuas leituras ficam guardadas aqui, só neste dispositivo.
@@ -67,5 +63,3 @@ export function Readings() {
     </main>
   );
 }
-
-export { positionsFor };

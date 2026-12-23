@@ -88,6 +88,16 @@ export function suitHex(cat: Cat): string {
   return SUITS[cat]?.hex ?? "#b89344";
 }
 
+const NUMBER_WORDS = [
+  "", "as um", "dois", "tres", "quatro", "cinco", "seis", "sete", "oito", "nove", "dez",
+];
+
+/* Nome para pesquisa: aceita "10 de Ouros" e "Dez de Ouros". */
+export function searchName(c: Card): string {
+  const word = c.rank ? NUMBER_WORDS[c.rank] : undefined;
+  return norm([c.pt, c.en, word ? word + " de " + SUITS[c.cat].label : ""].join(" "));
+}
+
 const HAYSTACK = new Map<string, string>(
   CARDS.map((c) => {
     const s = SUITS[c.cat];
@@ -95,8 +105,7 @@ const HAYSTACK = new Map<string, string>(
       c.slug,
       norm(
         [
-          c.pt,
-          c.en,
+          searchName(c),
           c.kw.join(" "),
           s.label,
           s.en,

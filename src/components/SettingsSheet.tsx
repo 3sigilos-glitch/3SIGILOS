@@ -1,11 +1,13 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { Link } from "react-router-dom";
 import { KeyRound, Lock, Volume2, VolumeX, X } from "lucide-react";
 import { RESERVADO_PARA_TODOS } from "../config";
 import { AMBIENTS, ambientState, playAmbient, setAmbientVolume, stopAmbient } from "../lib/ambient";
 import { usePrefs } from "../lib/prefs";
+import { applyBackup, downloadBackup, readBackup } from "../lib/backup";
 import { haptic } from "../lib/storage";
+import { useSheet } from "../lib/useSheet";
 
 /* A folha vive num portal no body: dentro do header, o backdrop-filter
    dele prendia o position fixed e a folha abria cortada. */
@@ -14,6 +16,23 @@ export function SettingsSheet({ onClose }: { onClose: () => void }) {
   const [codeOpen, setCodeOpen] = useState(false);
   const [code, setCode] = useState("");
   const [codeError, setCodeError] = useState(false);
+  const fileRef = useRef<HTMLInputElement>(null);
+  const [backupMsg, setBackupMsg] = useState("");
+  useSheet(onClose);
+
+  async function restore(file: File | undefined) {
+    if (!file) return;
+    const data = await readBackup(file);
+    if (!data) {
+      setBackupMsg("Este ficheiro não é uma cópia desta app. Escolhe um ficheiro tarot-3sigilos.");
+      return;
+    }
+    if (!window.confirm("Repor esta cópia substitui o diário, os favoritos e as leituras que tens agora. Continuar?"))
+      return;
+    applyBackup(data);
+    window.location.reload();
+  }
+
   const [ambient, setAmbient] = useState(() => ambientState());
 
   function submitCode() {
@@ -38,6 +57,7 @@ export function SettingsSheet({ onClose }: { onClose: () => void }) {
       <div
         className="sheet"
         role="dialog"
+        aria-modal="true"
         aria-label="Definições"
         onClick={(e) => e.stopPropagation()}
       >
@@ -109,8 +129,31 @@ export function SettingsSheet({ onClose }: { onClose: () => void }) {
         </p>
 
         <p className="sheet-note">
-          O diário, os favoritos e as leituras ficam guardados apenas neste dispositivo. Nada é
-          enviado para fora.
+          O diário, os favoritos e as leituras ficam guardados só neste dispositivo. Quando pedes
+          uma leitura inteligente, a pergunta e as cartas seguem para a Google (Gemini) para gerar
+          o texto. A app conta visitas de forma anónima.
+        </p>
+
+        <div className="backup-row">
+          <button type="button" className="ghost-btn" onClick={downloadBackup}>
+            Guardar cópia
+          </button>
+          <button type="button" className="ghost-btn" onClick={() => fileRef.current?.click()}>
+            Repor cópia
+          </button>
+          <input
+            ref={fileRef}
+            type="file"
+            accept="application/json,.json"
+            hidden
+            onChange={(e) => {
+              restore(e.target.files?.[0]);
+              e.target.value = "";
+            }}
+          />
+        </div>
+        <p className="sheet-note" role="status">
+          {backupMsg || "A cópia é um ficheiro teu, para mudares de telemóvel sem perder nada."}
         </p>
 
         {!reserved && (

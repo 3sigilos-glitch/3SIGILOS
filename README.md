@@ -9,8 +9,9 @@ carregadas do Wikimedia Commons.
 
 ## O que a app faz
 
-- **Início**: carta do dia determinística (a mesma durante todo o dia,
-  muda à meia-noite), com mensagem, histórico dos últimos dias e partilha
+- **Início**: carta do dia de face para baixo, que se vira com um toque;
+  é determinística (a mesma durante todo o dia,
+  muda à meia-noite), com mensagem, fila dos dias anteriores e partilha
   como imagem vertical para stories.
 - **Cartas**: as 78 cartas com pesquisa insensível a acentos e painel de
   filtros unificado no fundo do ecrã (naipes com símbolo e cor, números
@@ -22,9 +23,14 @@ carregadas do Wikimedia Commons.
   caminho dourado, orbe luminoso que acompanha o capítulo, entrada
   cinemática e painel de áudio (capítulos, velocidade, auto-avanço).
 - **Guia**: naipes e números em acordeões.
+- **Leituras**: a mesa mostra cada tiragem na disposição real (a Cruz
+  Celta em cruz e coluna). As posições vivem em `layoutFor`, em
+  `src/data/spreads.ts`. O rascunho mantém-se ao sair a meio.
+- **Adivinha a carta**: pistas sem o nome, resposta entre as 78.
+- **Administrador** (`/admin`): análise em texto livre, com `ADMIN_TOKEN`.
 - **Modo estudo**: flashcards que respeitam os filtros activos.
 - **Definições** (roda dentada no cabeçalho): invertidos, notas de
-  privacidade e número de versão.
+  privacidade, cópia de segurança (guardar e repor num ficheiro) e versão.
 
 ## Arquitectura
 
@@ -90,14 +96,15 @@ A leitura em voz alta usa a síntese de voz do próprio dispositivo
 - O destaque da frase a ser lida depende do suporte do dispositivo; sem
   ele, o áudio funciona na mesma.
 
-## Módulo de Leituras (acesso reservado)
+## Módulo de Leituras
 
 As tiragens fazem-se sempre no baralho físico: a app não sorteia nem
 baralha. O utilizador insere as cartas que saíram e a app interpreta.
 
 ### Acesso reservado
 
-- As Leituras (e futuras novidades) estão ocultas por defeito.
+- As Leituras estão abertas a todos (`RESERVADO_PARA_TODOS = true`).
+  Com `false`, voltam a ficar ocultas por defeito.
 - Para desbloquear num dispositivo: Definições > Acesso reservado >
   introduzir o código. O código define-se em `src/config.ts`
   (`CODIGO_RESERVADO`).
