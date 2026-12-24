@@ -5,6 +5,7 @@ import { Analytics } from "@vercel/analytics/react";
 import { PrefsProvider, usePrefs } from "./lib/prefs";
 import { Header } from "./components/Header";
 import { BottomNav } from "./components/BottomNav";
+import { News } from "./components/News";
 import { Splash } from "./components/Splash";
 import { Home } from "./screens/Home";
 import { Cards } from "./screens/Cards";
@@ -115,6 +116,7 @@ export default function App() {
           <Screens onShown={setShown} />
           <BottomNav />
         </div>
+        <News />
         {/* Web Analytics do Vercel: anónimo, sem cookies nem dados pessoais. */}
         <Analytics />
       </PrefsProvider>

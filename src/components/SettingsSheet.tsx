@@ -1,12 +1,13 @@
 import { useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { Link } from "react-router-dom";
-import { KeyRound, Lock, Volume2, VolumeX, X } from "lucide-react";
+import { KeyRound, Lock, Sparkles, Volume2, VolumeX, X } from "lucide-react";
 import { RESERVADO_PARA_TODOS } from "../config";
 import { AMBIENTS, ambientState, playAmbient, setAmbientVolume, stopAmbient } from "../lib/ambient";
 import { usePrefs } from "../lib/prefs";
 import { applyBackup, downloadBackup, readBackup } from "../lib/backup";
 import { haptic } from "../lib/storage";
+import { openNews } from "../lib/news";
 import { useSheet } from "../lib/useSheet";
 
 /* A folha vive num portal no body: dentro do header, o backdrop-filter
@@ -190,6 +191,17 @@ export function SettingsSheet({ onClose }: { onClose: () => void }) {
             como as Leituras.
           </p>
         )}
+
+        <button
+          type="button"
+          className="ghost-btn news-again"
+          onClick={() => {
+            onClose();
+            openNews();
+          }}
+        >
+          <Sparkles size={15} /> Ver as novidades
+        </button>
 
         <Link to="/admin" className="admin-entry" onClick={onClose}>
           <Lock size={12} /> Administrador
