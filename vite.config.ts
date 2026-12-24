@@ -53,6 +53,16 @@ export default defineConfig({
         // para a app funcionar offline com as cartas já vistas.
         runtimeCaching: [
           {
+            // As gravuras e os filmes da Travessia ficam guardados depois de vistos.
+            urlPattern: ({ url }) => url.pathname.includes("/gravuras/"),
+            handler: "CacheFirst",
+            options: {
+              cacheName: "travessia-v1",
+              cacheableResponse: { statuses: [200] },
+              expiration: { maxEntries: 80, maxAgeSeconds: 60 * 60 * 24 * 180, purgeOnQuotaError: true },
+            },
+          },
+          {
             urlPattern: ({ url }) => url.hostname.endsWith("wikimedia.org"),
             handler: "CacheFirst",
             options: {

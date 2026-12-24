@@ -1,18 +1,15 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { ChevronLeft, ChevronRight, Pause, Volume2, Waypoints, X } from "lucide-react";
-import { CARDS, cardImgURL } from "../data";
+import { CARDS } from "../data";
 import { FOOL_JOURNEY } from "../data/fool-journey";
 import { loadJourney, saveJourney } from "../lib/journeyProgress";
 import { useSpeech } from "../lib/speech";
 import { haptic } from "../lib/storage";
-import { EightMark, JourneyMap } from "../components/JourneyMap";
-import { JourneySky } from "../components/JourneySky";
-import { JourneyWorld } from "../components/JourneyWorld";
-import { TurnCard } from "../components/TurnCard";
+import { JourneyMap } from "../components/JourneyMap";
+import { LivingEngraving } from "../living/engine";
 
 const MAJORS = CARDS.filter((c) => c.cat === "major");
-const WALK_MS = 2600;
 const BEAT_MAX = 185;
 
 interface Beat {
@@ -47,48 +44,80 @@ const TRACKS = BEATS.map((b, i) => ({
   text: b.kind === "title" ? MAJORS[b.chapter].pt + ". " + b.text + "." : b.text,
 }));
 
-/* A travessia: o Louco caminha de arcano em arcano e a história conta-se
-   aos poucos, por baixo dos pés dele. */
+/* A travessia: cada gravura de 1909 imprime-se na folha e ganha vida, e a
+   história escreve-se por baixo. No fim, volta a do Louco. */
 export function Crossing() {
   const navigate = useNavigate();
   const [start] = useState(loadJourney);
   const [index, setIndex] = useState(() => firstBeat(start.last >= 21 ? 0 : start.last));
   const [seen, setSeen] = useState(start.seen);
-  const [walking, setWalking] = useState(false);
   const [arrived, setArrived] = useState(false);
   const [mapOpen, setMapOpen] = useState(false);
   const speech = useSpeech((i) => setIndex(i));
 
   const beat = BEATS[index];
   const { chapter } = beat;
+  const ended = beat.kind === "end";
   const ch = FOOL_JOURNEY[chapter];
   const card = MAJORS[chapter];
-  const previous = useRef(chapter);
 
-  // Ao mudar de capítulo: caminhar, chegar, e só então a carta se vira.
+  const canvas = useRef<HTMLCanvasElement>(null);
+  const sheet = useRef<HTMLDivElement>(null);
+  const engine = useRef<LivingEngraving | null>(null);
+  const [drawn] = useState(LivingEngraving.supported);
+
   useEffect(() => {
-    const still = previous.current === chapter;
-    const near = Math.abs(chapter - previous.current) === 1;
-    previous.current = chapter;
-    setArrived(false);
-    const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    const wait = reduced ? 0 : still ? 900 : near ? WALK_MS : 700;
-    setWalking(near && !reduced);
-    const t = window.setTimeout(() => {
-      setWalking(false);
+    if (!drawn || !canvas.current || !sheet.current) return;
+    const live = new LivingEngraving(canvas.current, {
+      still: window.matchMedia("(prefers-reduced-motion: reduce)").matches,
+      onArrive: () => {
+        setArrived(true);
+        haptic(12);
+      },
+    });
+    engine.current = live;
+    // A gravura enquadra-se na parte que a folha deixa à vista.
+    const measure = () => live.setVisible(sheet.current!.offsetTop + 2);
+    const watch = new ResizeObserver(measure);
+    watch.observe(sheet.current);
+    watch.observe(canvas.current);
+    measure();
+    return () => {
+      watch.disconnect();
+      live.destroy();
+      engine.current = null;
+    };
+  }, [drawn]);
+
+  useEffect(() => {
+    const live = engine.current;
+    if (!live) {
       setArrived(true);
-      if (!still) haptic(14);
-      setSeen((s) => (s.includes(chapter) ? s : [...s, chapter]));
-    }, wait);
+      return;
+    }
+    if (ended) {
+      setArrived(true);
+      void live.go(0);
+      return;
+    }
+    setArrived(false);
+    void live.go(chapter);
+    // A seguinte carrega enquanto lês esta.
+    const t = window.setTimeout(() => {
+      if (MAJORS[chapter + 1]) live.load(chapter + 1).catch(() => {});
+    }, 2500);
     return () => window.clearTimeout(t);
-  }, [chapter]);
+  }, [chapter, ended]);
+
+  useEffect(() => {
+    engine.current?.look(ended ? 0 : chapter, ended ? 0 : index - firstBeat(chapter));
+  }, [index, chapter, ended]);
+
+  useEffect(() => {
+    if (arrived) setSeen((s) => (s.includes(chapter) ? s : [...s, chapter]));
+  }, [arrived, chapter]);
 
   useEffect(() => saveJourney({ seen, last: chapter }), [seen, chapter]);
-
-  // A gravura seguinte carrega enquanto lês esta, para se virar já pronta.
-  useEffect(() => {
-    if (MAJORS[chapter + 1]) new Image().src = cardImgURL(MAJORS[chapter + 1], 640);
-  }, [chapter]);
 
   function show(i: number) {
     if (i < 0 || i >= BEATS.length) return;
@@ -125,93 +154,89 @@ export function Crossing() {
   }, [index, chapter]);
 
   return (
-    <main className={"crossing" + (walking ? " is-walking" : "") + (beat.kind === "end" ? " is-end" : "")}>
+    <main className={"crossing" + (arrived ? " has-arrived" : "")}>
       <h1 className="sr-only">Travessia do Louco</h1>
-      <JourneySky chapter={chapter} />
+      <div className="book">
+        {drawn ? (
+          <canvas ref={canvas} className="plate" aria-hidden="true" />
+        ) : (
+          <img
+            className="plate"
+            src={`${import.meta.env.BASE_URL}gravuras/${String(ended ? 0 : chapter).padStart(2, "0")}/chapa.webp`}
+            alt=""
+          />
+        )}
 
-      {beat.kind !== "end" ? (
-        <Link
-          key={card.slug}
-          to={"/carta/" + card.slug}
-          className="crossing-card"
-          aria-label={"Abrir a ficha de " + card.pt}
-        >
-          <TurnCard card={card} width={640} turned={arrived} animate eager />
-        </Link>
-      ) : (
-        <div className="crossing-eight end-figure drawn-late">
-          <EightMark />
+        {/* Tocar na gravura avança; no terço esquerdo, recua. */}
+        <button type="button" className="tap-back" tabIndex={-1} aria-hidden="true" onClick={() => show(index - 1)} />
+        <button type="button" className="tap-next" tabIndex={-1} aria-hidden="true" onClick={() => show(index + 1)} />
+
+        <div className="crossing-top">
+          <button type="button" className="round-btn" aria-label="Sair da travessia" onClick={() => navigate("/jornada")}>
+            <X size={20} />
+          </button>
+          <button type="button" className="round-btn" aria-label="Abrir o mapa da jornada" onClick={() => setMapOpen(true)}>
+            <Waypoints size={19} />
+          </button>
         </div>
-      )}
 
-      <JourneyWorld chapter={chapter} walking={walking} />
-
-      {/* Tocar no cenário avança; no terço esquerdo, recua. */}
-      <button type="button" className="tap-back" tabIndex={-1} aria-hidden="true" onClick={() => show(index - 1)} />
-      <button type="button" className="tap-next" tabIndex={-1} aria-hidden="true" onClick={() => show(index + 1)} />
-
-      <div className="crossing-top">
-        <div className="crossing-progress" aria-hidden="true">
-          {FOOL_JOURNEY.map((f, i) => (
-            <span key={f.roman}>
-              <i style={{ transform: `scaleX(${i < chapter ? 1 : i === chapter ? within : 0})` }} />
-            </span>
-          ))}
+        <div ref={sheet} className={"leaf leaf-" + beat.kind}>
+          <div className="crossing-progress" aria-hidden="true">
+            {FOOL_JOURNEY.map((f, i) => (
+              <span key={f.roman}>
+                <i style={{ transform: `scaleX(${i < chapter ? 1 : i === chapter ? within : 0})` }} />
+              </span>
+            ))}
+          </div>
+          <div className="crossing-text" aria-live={speech.status === "playing" ? "off" : "polite"}>
+            <div key={index} className={"beat beat-" + beat.kind}>
+              {beat.kind === "title" && (
+                <>
+                  <p className="beat-card">
+                    <Link to={"/carta/" + card.slug} aria-label={"Abrir a ficha de " + card.pt}>
+                      {ch.roman === "0" ? "" : ch.roman + ". "}
+                      {card.pt}
+                    </Link>
+                  </p>
+                  <h2>{beat.text}</h2>
+                </>
+              )}
+              {beat.kind === "story" && <p>{beat.text}</p>}
+              {beat.kind === "life" && (
+                <>
+                  <h3>Na vida: {ch.lifeStage.label}</h3>
+                  <p>{beat.text}</p>
+                </>
+              )}
+              {beat.kind === "end" && (
+                <>
+                  <h2>{beat.text}</h2>
+                  <button type="button" className="ink-btn" onClick={() => show(0)}>
+                    Voltar ao primeiro passo
+                  </button>
+                </>
+              )}
+            </div>
+          </div>
+          <div className="crossing-controls">
+            <button type="button" className="icon-btn" aria-label="Recuar" disabled={index === 0} onClick={() => show(index - 1)}>
+              <ChevronLeft size={26} />
+            </button>
+            <button type="button" className="crossing-voice" onClick={onVoice} disabled={!speech.supported}>
+              {speech.status === "playing" ? <Pause size={18} /> : <Volume2 size={18} />}
+              {speech.status === "playing" ? "Pausar a voz" : "Ouvir a história"}
+            </button>
+            <button
+              type="button"
+              className="icon-btn"
+              aria-label="Avançar"
+              disabled={index === BEATS.length - 1}
+              onClick={() => show(index + 1)}
+            >
+              <ChevronRight size={26} />
+            </button>
+          </div>
         </div>
-        <button type="button" className="icon-btn" aria-label="Sair da travessia" onClick={() => navigate("/jornada")}>
-          <X size={22} />
-        </button>
-        <button type="button" className="icon-btn" aria-label="Abrir o mapa da jornada" onClick={() => setMapOpen(true)}>
-          <Waypoints size={21} />
-        </button>
-      </div>
-
-      <div className="crossing-text" aria-live={speech.status === "playing" ? "off" : "polite"}>
-        <div key={index} className={"beat beat-" + beat.kind}>
-          {beat.kind === "title" && (
-            <>
-              <p className="beat-card">
-                {ch.roman === "0" ? "" : ch.roman + ". "}
-                {card.pt}
-              </p>
-              <h2>{beat.text}</h2>
-            </>
-          )}
-          {beat.kind === "story" && <p>{beat.text}</p>}
-          {beat.kind === "life" && (
-            <>
-              <h3>Na vida: {ch.lifeStage.label}</h3>
-              <p>{beat.text}</p>
-            </>
-          )}
-          {beat.kind === "end" && (
-            <>
-              <h2>{beat.text}</h2>
-              <button type="button" className="gold-btn" onClick={() => show(0)}>
-                Voltar ao primeiro passo
-              </button>
-            </>
-          )}
-        </div>
-      </div>
-
-      <div className="crossing-controls">
-        <button type="button" className="icon-btn" aria-label="Recuar" disabled={index === 0} onClick={() => show(index - 1)}>
-          <ChevronLeft size={26} />
-        </button>
-        <button type="button" className="crossing-voice" onClick={onVoice} disabled={!speech.supported}>
-          {speech.status === "playing" ? <Pause size={18} /> : <Volume2 size={18} />}
-          {speech.status === "playing" ? "Pausar a voz" : "Ouvir a história"}
-        </button>
-        <button
-          type="button"
-          className="icon-btn"
-          aria-label="Avançar"
-          disabled={index === BEATS.length - 1}
-          onClick={() => show(index + 1)}
-        >
-          <ChevronRight size={26} />
-        </button>
       </div>
 
       {mapOpen && (
