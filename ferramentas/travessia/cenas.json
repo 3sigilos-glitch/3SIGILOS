@@ -1,0 +1,155 @@
+[
+ {
+  "carta": 5,
+  "nome": "The Hierophant",
+  "formato": "9:16",
+  "cenario": "two grey carved stone pillars, a stone throne, a red carpeted step with two crossed golden keys, two kneeling monks seen from behind",
+  "continuidade": "same face, triple golden crown, red vestments with white band, right hand raised in blessing, golden triple cross in the left hand; exactly three figures",
+  "acao": "He breathes in and slowly raises his blessing hand a little higher, the wide red sleeve sliding in heavy folds. The two kneeling monks bow their heads together and lift them again. The ribbons of the crown sway, motes of incense rise between the pillars and the crossed keys give a soft glint. His hand returns to the opening pose.",
+  "som": "Large quiet stone room, cloth"
+ },
+ {
+  "carta": 6,
+  "nome": "The Lovers (upper part, the angel)",
+  "formato": "16:9",
+  "cenario": "an enormous yellow sun with black ink rays behind a great robed angel",
+  "continuidade": "serene face with closed eyes, hair of green leaves and orange flames, dark red wings, grey violet robe covering the body, both golden hands open; one robed figure only",
+  "acao": "The great red wings open slightly and fold back, every feather following in turn. The hair of leaves and flames flickers upward like quiet fire. The robe billows in slow folds. The open hands lower a little in blessing and rise again while the ink rays of the sun shimmer. All settles back to the opening pose.",
+  "som": "Slow wingbeats, warm wind"
+ },
+ {
+  "carta": 7,
+  "nome": "The Chariot",
+  "formato": "9:16",
+  "cenario": "flat yellow sky, a walled town with red roofs, a stone chariot under a blue canopy of stars, river and grass",
+  "continuidade": "young armoured driver with star crown, crescent shoulder plates and wand; one black sphinx at left, one white sphinx at right, both lying down; winged emblem",
+  "acao": "The starry blue canopy swells and flaps in a rising wind and its stars twinkle. The black sphinx turns its head and flicks its tail; the white sphinx answers, lifting its chin. The driver straightens and closes his fist round the wand, his fair hair blowing. The small wings of the emblem beat once. All settles back to the opening pose.",
+  "som": "Rising wind, canvas flapping"
+ },
+ {
+  "carta": 8,
+  "nome": "Strength",
+  "formato": "9:16",
+  "cenario": "flat yellow sky, blue mountain, green ground",
+  "continuidade": "woman in white dress with garland of roses and leaf crown, infinity sign above her head, hands on the jaws of a red lion",
+  "acao": "The wind moves her white dress and the garland of roses. The lion breathes, half closes its eyes and leans its great head into her hands, its mane rippling curl by curl and its tail swinging slowly. She bends a little closer and smiles, gently closing its mouth. The infinity sign turns slowly. All settles back to the opening pose.",
+  "som": "Soft breeze, low purr"
+ },
+ {
+  "carta": 9,
+  "nome": "The Hermit",
+  "formato": "9:16",
+  "cenario": "flat blue night sky, snowy mountain peaks at his feet",
+  "continuidade": "old man in long grey hooded cloak, white beard, yellow staff, black lantern with a star of yellow light held out in one hand; one figure only",
+  "acao": "A cold wind moves the heavy cloak in slow folds and stirs his white beard. He raises the lantern a little and its star flares, the ink rays spreading and trembling, warm light brushing his sleeve and face. A few snowflakes cross the sky. He lowers his head again and settles back to the opening pose.",
+  "som": "Cold mountain wind"
+ },
+ {
+  "carta": 10,
+  "nome": "Wheel of Fortune",
+  "formato": "9:16",
+  "cenario": "blue sky with grey clouds, an orange wheel in the centre, four winged yellow creatures reading books in the corners",
+  "continuidade": "blue sphinx with sword on top of the wheel, yellow snake at left, red jackal-headed figure at right; the winged creatures stay in their corners; the wheel stays centred",
+  "acao": "The great orange wheel begins to turn slowly and heavily clockwise, its spokes and letters going round. The yellow snake ripples downward at the left, the red figure rises with the rim at the right, and the blue sphinx keeps its balance on top, tail curling. The four winged creatures ruffle their wings and turn a page. The clouds roll. The wheel slows down and comes to rest.",
+  "som": "Deep slow creak of a turning wheel"
+ },
+ {
+  "carta": 11,
+  "nome": "Justice",
+  "formato": "9:16",
+  "cenario": "two grey stone pillars, a violet curtain between them, yellow light behind",
+  "continuidade": "seated figure with crown, red robe and green mantle, upright sword in one hand and golden scales in the other; one figure only",
+  "acao": "The violet curtain breathes in a slow draught. The two pans of the golden scales swing gently, one rising as the other falls, until they come level. Light slides once along the raised sword from hilt to point. The figure slowly blinks and looks straight at the viewer, the folds of the red robe settling. All returns to the opening pose.",
+  "som": "Quiet stone hall, faint metal"
+ },
+ {
+  "carta": 12,
+  "nome": "The Hanged Man",
+  "formato": "9:16",
+  "cenario": "plain pale sky, a living wooden T-shaped tree with green leaves",
+  "continuidade": "man calmly hanging upside down by one foot, other leg crossed behind, blue tunic, red tights, arms behind his back, golden halo round his head, peaceful expression",
+  "acao": "He sways very slowly like a pendulum, peaceful and comfortable, his fair hair and the hem of the blue tunic following a moment later. The leaves tremble and one falls. The golden halo grows brighter, its ink rays spreading softly. He opens his eyes with a faint serene smile and comes to rest in the opening pose.",
+  "som": "Rustling leaves, soft wind"
+ },
+ {
+  "carta": 13,
+  "nome": "Death",
+  "formato": "9:16",
+  "cenario": "pale sky, a sun between two towers on the horizon, a blue river with a small boat",
+  "continuidade": "skeleton knight in black armour on a white horse, black banner with a white rose; at right a bishop in yellow, a kneeling maiden and a child holding up flowers, all calm",
+  "acao": "The black banner with the white rose unfurls and rolls in the wind. The white horse tosses its mane, breathes and slowly lifts its foreleg and sets it down again. The knight turns his head a little. The bishop's golden robe stirs, the river flows and the sun between the towers grows brighter. All settles back to the opening pose.",
+  "som": "Banner in the wind, harness, one slow hoof"
+ },
+ {
+  "carta": 14,
+  "nome": "Temperance",
+  "formato": "9:16",
+  "cenario": "pale sky, rising sun over a path and mountains, yellow irises, a clear pool",
+  "continuidade": "angel with red wings, white robe with a triangle on the chest, golden halo, a golden cup in each hand, one foot on land and one in the water; one figure only",
+  "acao": "The blue water pours without pause in a living stream from one golden cup to the other. The great red wings open slowly and fold again, feather by feather. The robe and the yellow irises sway. Rings spread in the pool around the angel's foot and the halo pulses softly. All settles back to the opening pose.",
+  "som": "Running water, slow wingbeat"
+ },
+ {
+  "carta": 15,
+  "nome": "The Devil (upper part)",
+  "formato": "16:9",
+  "cenario": "black background with grey bat wings",
+  "continuidade": "horned head with goat ears and beard, white inverted star on the forehead, right hand raised open; one figure only",
+  "acao": "He breathes heavily, the great bat wings stretch and fold with a leathery shiver. The curled horns catch a red glow of torchlight that flickers from below. His ears twitch, his eyes slide slowly from side to side and stop, looking straight at the viewer; his raised hand closes slightly and opens again. All settles back to the opening pose.",
+  "som": "Fire, slow breathing"
+ },
+ {
+  "carta": 16,
+  "nome": "The Tower",
+  "formato": "9:16",
+  "cenario": "black sky with grey clouds, a tall grey tower on a jagged rock",
+  "continuidade": "golden crown knocked off the top of the tower, zigzag yellow lightning, flames in three windows, two clothed figures in mid-air with billowing clothes, yellow sparks",
+  "acao": "The zigzag lightning runs down and strikes, the golden crown tips and rocks above the tower, and the flames leap and roll out of the windows. Yellow sparks rain down. The clothes and cloaks of the two figures billow as they float in mid-air. Dark clouds roll behind. The flames calm down and all comes near the opening pose.",
+  "som": "Thunder, fire"
+ },
+ {
+  "carta": 17,
+  "nome": "The Star (upper part, the sky)",
+  "formato": "16:9",
+  "cenario": "flat blue sky with one great yellow eight-pointed star and small white stars, a small red bird on a treetop at right",
+  "continuidade": "all stars keep their places and eight points; sky only, no people",
+  "acao": "The great yellow star slowly brightens and its eight points stretch and shimmer. The small white stars twinkle one after another. The little red bird shakes its feathers, opens its wings and sings on the treetop. All settles back to the opening picture.",
+  "som": "Night breeze, one small bird"
+ },
+ {
+  "carta": 18,
+  "nome": "The Moon",
+  "formato": "9:16",
+  "cenario": "blue night sky, a great yellow moon with a face in profile, two grey towers, a path to blue mountains, a pool in front",
+  "continuidade": "a dog and a wolf howling at the moon, a crayfish climbing out of the pool, yellow drops falling",
+  "acao": "The face in the moon slowly closes its eye tighter and its rays grow longer and shorter. The yellow drops drift down. The dog and the wolf throw back their heads and howl in turn, their fur bristling. The crayfish climbs a little out of the rippling pool, moves its claws and slips back. All settles back to the opening pose.",
+  "som": "Far howls, water"
+ },
+ {
+  "carta": 19,
+  "nome": "The Sun (upper part)",
+  "formato": "16:9",
+  "cenario": "blue sky filled by a great yellow sun with a face and straight and wavy rays, the top of an orange banner at right",
+  "continuidade": "calm sun face looking ahead; sun, sky and banner only, no people",
+  "acao": "The wavy rays undulate like slow flames while the straight rays stretch and shorten. The sun slowly blinks and a gentle smile appears on its face. The orange banner rolls in the warm wind. All settles back to the opening picture.",
+  "som": "Warm wind, cloth"
+ },
+ {
+  "carta": 20,
+  "nome": "Judgement (upper part, the angel)",
+  "formato": "16:9",
+  "cenario": "blue sky with grey clouds",
+  "continuidade": "angel with red and violet wings, golden flame-like hair, blue clothes, golden trumpet at the lips; one figure only",
+  "acao": "The angel fills his chest and blows the golden trumpet; his cheeks round and the great wings spread and shudder, every feather following. The golden hair streams like fire and the clouds roll outward from the call. He lowers his shoulders, breathes and settles back to the opening pose.",
+  "som": "One long distant trumpet note"
+ },
+ {
+  "carta": 21,
+  "nome": "The World (upper part)",
+  "formato": "16:9",
+  "cenario": "blue sky, a green laurel wreath tied with a red ribbon, grey clouds in the corners with a human head at left and an eagle head at right",
+  "continuidade": "the head and shoulders of a woman with a violet scarf inside the wreath, framed exactly as in the picture",
+  "acao": "The laurel leaves of the wreath ripple one after another as if a wind ran round it, and the red ribbon flutters. The violet scarf floats. The woman turns her head gently and smiles. The eagle blinks and ruffles its feathers, the human head in the cloud looks up, the clouds curl slowly. All settles back to the opening pose.",
+  "som": "Light wind, leaves"
+ }
+]
